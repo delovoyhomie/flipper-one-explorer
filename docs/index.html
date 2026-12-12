@@ -1,0 +1,228 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+    <meta name="theme-color" content="#000000" />
+    <title>Flipper One Explorer</title>
+    <meta
+      name="description"
+      content="Take Flipper One apart in 3D. Rotate the boards and select a chip, port or connector to see its specs."
+    />
+    <meta property="og:title" content="Flipper One Explorer" />
+    <meta
+      property="og:description"
+      content="Take Flipper One apart in 3D and inspect its chips, ports and connectors."
+    />
+    <meta
+      property="og:image"
+      content="https://delovoyhomie.github.io/flipper-one-explorer/assets/preview.jpg"
+    />
+    <meta
+      property="og:image:alt"
+      content="Flipper One in an exploded view with the battery and circuit boards exposed."
+    />
+    <meta name="twitter:card" content="summary_large_image" />
+    <link rel="icon" href="./assets/app.svg" />
+    <link rel="preload" as="image" href="./assets/film/30.webp" />
+    <link rel="stylesheet" href="./style.css" />
+    <script defer src="./one.js"></script>
+  </head>
+  <body>
+    <svg aria-hidden="true" class="icons" xmlns="http://www.w3.org/2000/svg">
+      <symbol id="reset" viewBox="0 0 24 24"><path d="M3 11a9 9 0 1 1 2.8 7.6M3 4v7h7" /></symbol>
+      <symbol id="expand" viewBox="0 0 24 24">
+        <path d="M9 4H4v5m11-5h5v5M9 20H4v-5m11 5h5v-5" />
+      </symbol>
+      <symbol id="collapse" viewBox="0 0 24 24"><path d="M4 9h5V4m6 0v5h5M4 15h5v5m6 0v-5h5" /></symbol>
+      <symbol id="info" viewBox="0 0 24 24">
+        <circle cx="12" cy="12" r="9" />
+        <path d="M12 11v5m0-9v.4" stroke-width="2.1" />
+      </symbol>
+      <symbol id="spin" viewBox="0 0 24 24">
+        <path
+          d="M6.5 8C4 9 2 10.4 2 12c0 3 4.5 5.2 10 5.2s10-2.2 10-5.2c0-1.6-2-3-4.5-4M7.8 14l-1.5 2.7 2 3.2M12 3v10"
+        />
+      </symbol>
+      <symbol id="plus" viewBox="0 0 24 24"><path d="M5 12h14M12 5v14" /></symbol>
+      <symbol id="minus" viewBox="0 0 24 24"><path d="M5 12h14" /></symbol>
+      <symbol id="list" viewBox="0 0 24 24">
+        <rect x="3" y="3" width="7" height="7" rx="1.5" />
+        <rect x="14" y="3" width="7" height="7" rx="1.5" />
+        <rect x="3" y="14" width="7" height="7" rx="1.5" />
+        <rect x="14" y="14" width="7" height="7" rx="1.5" />
+      </symbol>
+      <symbol id="x" viewBox="0 0 24 24"><path d="M6 6l12 12M6 18 18 6" /></symbol>
+      <symbol id="back" viewBox="0 0 24 24"><path d="m14.5 5-7 7 7 7" /></symbol>
+      <symbol id="forward" viewBox="0 0 24 24"><path d="m9.5 5 7 7-7 7" /></symbol>
+      <symbol id="external" viewBox="0 0 24 24"><path d="M6 18 18 6M7 6h11v11" /></symbol>
+      <symbol id="together" viewBox="0 0 24 24">
+        <path d="m3 8 9-5 9 5-9 5zM3 12l9 5 9-5M3 16l9 5 9-5" />
+      </symbol>
+      <symbol id="apart" viewBox="0 0 24 24">
+        <path d="m3 12 9-4.5 9 4.5-9 4.5zM8 4l4-2 4 2M8 20l4 2 4-2" />
+      </symbol>
+      <symbol id="tag" viewBox="0 0 24 24">
+        <circle cx="5" cy="17" r="2.3" />
+        <path d="M7 15l5-6h9M12 5h9M13 13h5" />
+      </symbol>
+      <symbol id="share" viewBox="0 0 24 24">
+        <path
+          d="M9 15l6-6m-2.5 9.5L11 20a5 5 0 0 1-7-7l3-3a5 5 0 0 1 4.5-1.4M11.5 5.5L13 4a5 5 0 0 1 7 7l-3 3a5 5 0 0 1-4.5 1.4"
+        />
+      </symbol>
+      <symbol id="tick" viewBox="0 0 24 24"><path d="M3 13l6 6 12-14" /></symbol>
+      <symbol id="ic-chip" viewBox="0 0 24 24">
+        <rect x="5" y="5" width="14" height="14" rx="2" />
+        <path d="M9 9h6v6H9zM9 5V2m6 3V2M9 22v-3m6 3v-3M5 9H2m3 6H2m20-6h-3m3 6h-3" />
+      </symbol>
+      <symbol id="ic-memory" viewBox="0 0 24 24">
+        <path d="M2 5h20v12h-7l-1-2-1 2H2zM6 9v4m4-4v4m4-4v4m4-4v4M3 20h18" />
+      </symbol>
+      <symbol id="ic-board" viewBox="0 0 24 24">
+        <rect x="2" y="4" width="20" height="16" rx="2" />
+        <path d="M6 8h6v6H6zM16 8h2m-2 4h2M6 17h1m4 0h1m4 0h2" />
+      </symbol>
+      <symbol id="ic-battery" viewBox="0 0 24 24">
+        <rect x="2" y="6" width="17" height="12" rx="2" />
+        <path d="M22 10v4M6 9v6m4-6v6m4-6v6" />
+      </symbol>
+      <symbol id="ic-display" viewBox="0 0 24 24">
+        <rect x="2" y="4" width="20" height="15" rx="2" />
+        <path d="M7 22h10M6 8h6" />
+      </symbol>
+      <symbol id="ic-touch" viewBox="0 0 24 24">
+        <path
+          d="M10 12V6a2 2 0 0 1 4 0v5l5 1c2 .5 2 2 2 4l-2 6H10l-6-7a2 2 0 0 1 3-2l3 2zM6 7a6 6 0 0 1 12 0"
+        />
+      </symbol>
+      <symbol id="ic-wifi" viewBox="0 0 24 24">
+        <path d="M2 8q10-9 20 0M5 12q7-6 14 0m-11 4q4-3 8 0" />
+        <circle cx="12" cy="20" r="1" />
+      </symbol>
+      <symbol id="ic-dpad" viewBox="0 0 24 24"><path d="M9 2h6v7h7v6h-7v7H9v-7H2V9h7z" /></symbol>
+      <symbol id="ic-ethernet" viewBox="0 0 24 24">
+        <path d="M2 4h20v12h-5v4H7v-4H2zM6 7v3m4-3v3m4-3v3m4-3v3" />
+      </symbol>
+      <symbol id="ic-usb" viewBox="0 0 24 24">
+        <path d="M12 18V2l-2 3h4l-2-3M12 16l-6-4V9m6 4 6-4V6" />
+        <path d="M17 5h2v2h-2z" />
+        <circle cx="12" cy="20" r="2" />
+        <circle cx="6" cy="8" r="1.4" />
+      </symbol>
+      <symbol id="ic-power" viewBox="0 0 24 24"><path d="M14 2 4 14h7l-1 8 10-12h-7z" /></symbol>
+      <symbol id="ic-antenna" viewBox="0 0 24 24">
+        <path
+          d="M12 10v12M8 5a6 6 0 0 0 0 10m8-10a6 6 0 0 1 0 10M5 2a10 10 0 0 0 0 16M19 2a10 10 0 0 1 0 16"
+        />
+        <circle cx="12" cy="10" r="1.7" />
+      </symbol>
+      <symbol id="mouse" viewBox="0 0 24 24">
+        <rect x="5.25" y="2.25" width="13.5" height="19.5" rx="6.75" />
+        <path d="M12 6v3" />
+      </symbol>
+    </svg>
+    <main id="viewer">
+      <h1 class="sr">Flipper One Explorer</h1>
+      <section id="stage" aria-label="Interactive Flipper One model">
+        <div
+          id="view"
+          tabindex="0"
+          role="application"
+          aria-label="Drag or use the arrow keys to rotate. Press Space to assemble or disassemble. Open Parts to select a part."
+        >
+          <img
+            id="poster"
+            src="./assets/film/30.webp"
+            width="960"
+            height="540"
+            alt="Exploded view of Flipper One showing the enclosure, battery, circuit boards and front panel."
+            draggable="false"
+          />
+        </div>
+        <div id="annotations">
+          <svg id="wires" aria-hidden="true"></svg>
+          <div id="pins"></div>
+        </div>
+        <div id="callout" hidden role="region" aria-label="Component specifications"></div>
+        <div id="tools" class="tools" role="group" aria-label="View controls">
+          <button id="labels" class="toolset" aria-pressed="true" aria-label="Hide labels">
+            <svg><use href="#tag" /></svg>
+          </button>
+          <div class="toolset">
+            <button id="rotate" aria-pressed="false" aria-label="Auto-rotate">
+              <svg><use href="#spin" /></svg>
+            </button>
+            <button id="smaller" aria-label="Zoom out">
+              <svg><use href="#minus" /></svg>
+            </button>
+            <button id="larger" aria-label="Zoom in">
+              <svg><use href="#plus" /></svg>
+            </button>
+            <button id="restore" aria-label="Reset view">
+              <svg><use href="#reset" /></svg>
+            </button>
+          </div>
+          <button id="fullscreen" class="toolset" aria-label="Full screen">
+            <svg><use href="#expand" /></svg>
+          </button>
+          <button id="help" class="toolset" aria-label="About this model">
+            <svg><use href="#info" /></svg>
+          </button>
+        </div>
+        <div id="tip" hidden></div>
+        <div id="controls">
+          <div class="hint" id="hint" role="status">Loading model…</div>
+          <nav class="dock" aria-label="Assembly">
+            <button id="parts" aria-expanded="false" aria-controls="panel">
+              <svg><use href="#list" /></svg>Parts
+            </button>
+            <div class="range" id="range">
+              <input
+                type="range"
+                id="slide"
+                min="0"
+                max="100"
+                step="1"
+                value="100"
+                aria-label="Part separation"
+              />
+            </div>
+            <button id="action" class="main">
+              <svg><use href="#together" /></svg><span>Assemble</span>
+            </button>
+          </nav>
+        </div>
+        <button id="leave" class="back-button" hidden>
+          <svg><use href="#back" /></svg>Full model
+        </button>
+      </section>
+      <aside id="panel" hidden aria-label="Model details">
+        <header>
+          <button id="all" type="button">
+            <svg><use href="#list" /></svg>All parts
+          </button>
+          <strong id="head"></strong>
+          <button id="copy" aria-label="Copy link" hidden>
+            <svg><use href="#share" /></svg></button
+          ><button id="close" aria-label="Close panel">
+            <svg><use href="#x" /></svg>
+          </button>
+        </header>
+        <div id="body"></div>
+        <nav id="paging" aria-label="Browse parts">
+          <button id="prev" aria-label="Previous part">
+            <svg><use href="#back" /></svg>
+          </button>
+          <span id="counter"></span>
+          <button id="next" aria-label="Next part">
+            <svg><use href="#forward" /></svg>
+          </button>
+        </nav>
+      </aside>
+      <div role="status" id="toast" hidden></div>
+      <div id="a11y" class="sr" role="status"></div>
+    </main>
+    <noscript>Enable JavaScript to explore the model.</noscript>
+  </body>
+</html>
