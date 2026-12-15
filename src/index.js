@@ -12,29 +12,47 @@ const host = $('view'),
 const icon = (id) => '<svg aria-hidden="true"><use href="#' + id + '"/></svg>'
 const pointer = matchMedia('(pointer:coarse)').matches
 const reduce = matchMedia('(prefers-reduced-motion: reduce)').matches
-const fallbackCoords = {
-  front: [0.774, 0.487],
-  screen: [0.817, 0.6],
-  touch: [0.729, 0.748],
-  dpad: [0.9, 0.505],
-  control: [0.63, 0.536],
-  battery: [0.607, 0.25],
-  main: [0.444, 0.55],
-  housing: [0.291, 0.454],
-  modem: [0.268, 0.8],
-  plate: [0.2, 0.388],
-  rail: [0.161, 0.285],
-  screws: [0.074, 0.34],
-  backkey: [0.939, 0.552],
-  keys: [0.84, 0.687],
-  meter: [0.91, 0.427],
-  switcher: [0.895, 0.58],
-  lights: [0.748, 0.635],
-}
-const file = (i) => './assets/film/' + String(i).padStart(2, '0') + '.webp'
+// Normalized hit targets in the exploded frame of the 2D viewer.
+const fallbackCoords = [
+  ['front', 0.785, 0.488],
+  ['screen', 0.825, 0.592],
+  ['touch', 0.744, 0.728],
+  ['dpad', 0.901, 0.505],
+  ['control', 0.653, 0.533],
+  ['battery', 0.631, 0.27],
+  ['main', 0.481, 0.546],
+  ['housing', 0.341, 0.458],
+  ['modem', 0.32, 0.776],
+  ['plate', 0.257, 0.397],
+  ['rail', 0.221, 0.302],
+  ['screws', 0.188, 0.294],
+  ['screws', 0.078, 0.447],
+  ['screws', 0.046, 0.316],
+  ['screws', 0.15, 0.197],
+  ['screws', 0.091, 0.303],
+  ['screws', 0.16, 0.209],
+  ['backkey', 0.937, 0.548],
+  ['keys', 0.846, 0.672],
+  ['meter', 0.91, 0.433],
+  ['switcher', 0.896, 0.574],
+  ['lights', 0.761, 0.624],
+]
+// Screw centers projected onto the assembled rear view.
+const rearScrews = [
+  [0.13, 0.745],
+  [0.618, 0.745],
+  [0.618, 0.287],
+  [0.193, 0.334],
+  [0.471, 0.405],
+  [0.165, 0.405],
+]
+const file = (i) => './assets/film/' + String(i).padStart(2, '0') + '.webp?v=2'
 const partImage = (id) => './assets/parts/' + id + '.webp?v=2'
+const assemblyAlt = () =>
+  rear ? 'Flipper One rear view with six mounting screws' : 'Flipper One assembly'
 let app = null,
   split = 1,
+  rear = false,
   selected = null,
   mode = null,
   spinning = false,
@@ -55,6 +73,7 @@ const say = (msg) => {
 const action = $('action'),
   slide = $('slide')
 function displayRange() {
+  if (split > 0) leaveRear()
   const percent = Math.round(split * 100)
   slide.value = percent
   slide.style.setProperty('--done', percent + '%')
@@ -65,9 +84,11 @@ function displayRange() {
   const open = (tween ? tween.to : split) > 0.5
   action.querySelector('span').textContent = open ? 'Assemble' : 'Disassemble'
   action.querySelector('use').setAttribute('href', open ? '#together' : '#apart')
-  if (!app && !selected && Math.round(30 * split) !== lastFilm) {
-    lastFilm = Math.round(30 * split)
+  const frame = rear ? 'rear' : Math.round(30 * split)
+  if (!app && !selected && frame !== lastFilm) {
+    lastFilm = frame
     poster.src = file(lastFilm)
+    poster.alt = assemblyAlt()
   }
 }
 function start(target) {
@@ -105,6 +126,18 @@ function stopSpin() {
   spinning = false
   $('rotate').setAttribute('aria-pressed', 'false')
 }
+function leaveRear() {
+  if (!rear) return
+  rear = false
+  updateURL(null)
+}
+function resetView() {
+  stopSpin()
+  clearHot()
+  app?.reset()
+  leaveRear()
+  displayRange()
+}
 function clearHot() {
   host.classList.remove('hot')
   $('tip').hidden = true
@@ -121,12 +154,21 @@ function pick(x, y) {
     nx = (x - b.left) / b.width,
     ny = (y - b.top) / b.height
   if (nx < 0 || nx > 1 || ny < 0 || ny > 1) return null
+  const distanceTo = (a, h) => Math.hypot((nx - a) * (b.width / b.height), ny - h)
+  if (rear) {
+    if (rearScrews.some(([a, h]) => distanceTo(a, h) < 0.04)) return ['screws']
+    if (nx < 0.08 || nx > 0.92 || ny < 0.18 || ny > 0.83) return null
+    if (ny < 0.37 && nx > 0.15 && nx < 0.65) return ['rail']
+    if (ny >= 0.37 && nx < (ny < 0.66 ? 0.49 : 0.65)) return ['plate']
+    return ['housing']
+  }
   if (split < 0.3) return [partAt({ x: (nx - 0.49) * 190, y: (0.485 - ny) * 107 + 3.68, z: 19 })]
   if (split < 0.7) return null
   let id,
     best = 0.14
-  for (const [k, [a, h]] of Object.entries(fallbackCoords)) {
-    const d = Math.hypot((nx - a) * 1.6, ny - h)
+  for (const [k, a, h] of fallbackCoords) {
+    const d = distanceTo(a, h)
+    if (k === 'screws' && d > 0.04) continue
     if (d < best) {
       best = d
       id = k
@@ -199,11 +241,20 @@ async function copy() {
 function updateURL(component) {
   const detail = component ? component.model + ' · ' : ''
   document.title = selected ? detail + parts[selected].name + ' · Flipper One' : title
-  const fragment = selected ? '#' + selected + (component ? '/' + component.id : '') : ''
+  const fragment = selected
+    ? '#' + selected + (component ? '/' + component.id : '')
+    : rear
+      ? '#rear'
+      : ''
   if (location.hash !== fragment)
     history.replaceState(null, '', location.pathname + location.search + fragment)
 }
-const inspector = createInspector({ open: (id) => show('item', id), stop: stopSpin, updateURL, copy })
+const inspector = createInspector({
+  open: (id) => show('item', id),
+  stop: stopSpin,
+  updateURL,
+  copy,
+})
 $('copy').onclick = copy
 function show(next, id = null, extra = null, component = null) {
   clearHot()
@@ -286,7 +337,7 @@ function show(next, id = null, extra = null, component = null) {
     prevPose = null
   }
   poster.style.top = ''
-  poster.alt = selected ? parts[selected].name : 'Flipper One assembly'
+  poster.alt = selected ? parts[selected].name : assemblyAlt()
   if (app) {
     if (selected || lastSelected) app.setFocus(selected, selectionKey)
     app.layout()
@@ -333,15 +384,12 @@ $('parts').onclick = () => show(mode === 'catalog' ? null : 'catalog')
 action.onclick = () => start()
 slide.oninput = slider
 $('rotate').onclick = () => {
+  if (!selected) leaveRear()
   spinning = !spinning
   $('rotate').setAttribute('aria-pressed', String(spinning))
   clearHot()
 }
-$('restore').onclick = () => {
-  app?.reset()
-  stopSpin()
-  clearHot()
-}
+$('restore').onclick = resetView
 $('smaller').onclick = () => zoom(0.82)
 $('larger').onclick = () => zoom(1 / 0.82)
 $('fullscreen').hidden = !document.fullscreenEnabled
@@ -360,6 +408,15 @@ document.onfullscreenchange = () => {
 }
 const distance = () =>
   Math.hypot(...['x', 'y'].map((k) => [...capture.values()][0][k] - [...capture.values()][1][k]))
+// A tap already selects the part on pointerup. A second, synthetic click can hit
+// the "Full model" button that just appeared under the finger.
+host.addEventListener(
+  'touchend',
+  (e) => {
+    if (e.cancelable) e.preventDefault()
+  },
+  { passive: false },
+)
 host.addEventListener('pointerdown', (e) => {
   if (e.button !== 0 || !ready) return
   host.setPointerCapture(e.pointerId)
@@ -402,8 +459,10 @@ host.addEventListener('pointermove', (e) => {
   if (Math.hypot(e.clientX - drag.x, e.clientY - drag.y) > 4) drag.moved = true
   if (drag.moved) {
     host.classList.add('drag')
-    if (app) app.move(dx, dy)
-    else if (!selected) {
+    if (app) {
+      if (!selected) leaveRear()
+      app.move(dx, dy)
+    } else if (!selected) {
       tween = null
       split = Math.min(1, Math.max(0, split + dx / (host.clientWidth * 0.68)))
       displayRange()
@@ -447,15 +506,15 @@ document.addEventListener('keydown', (e) => {
   if (e.key === 'Escape') {
     if (inspector.current()) inspector.show(null)
     else if (mode) show(null)
-    else {
-      app?.reset()
-      stopSpin()
-    }
+    else resetView()
     return
   }
   if (e.target.matches('input,button,a') || e.metaKey || e.ctrlKey || e.altKey) return
-  let arrow = { ArrowLeft: [-16, 0], ArrowRight: [16, 0], ArrowUp: [0, -16], ArrowDown: [0, 16] }[e.key]
+  let arrow = { ArrowLeft: [-16, 0], ArrowRight: [16, 0], ArrowUp: [0, -16], ArrowDown: [0, 16] }[
+    e.key
+  ]
   if (arrow) {
+    if (app && !selected) leaveRear()
     app?.move(...arrow)
     e.preventDefault()
   }
@@ -509,8 +568,20 @@ function disableGL() {
 }
 function openLink() {
   const [id, component] = location.hash.slice(1).split('/')
-  if (ids.includes(id)) show('item', id, null, component)
+  if (id === 'rear') {
+    if (mode) show(null)
+    stopSpin()
+    clearHot()
+    tween = null
+    split = 0
+    rear = true
+    app?.reset()
+    app?.spin(180)
+    displayRange()
+    updateURL(null)
+  } else if (ids.includes(id)) show('item', id, null, component)
   else if (selected) show(null)
+  else if (rear) resetView()
 }
 window.addEventListener('hashchange', openLink)
 async function init() {
@@ -521,6 +592,7 @@ async function init() {
     app = await makeView(host, controls, $('leave'), reduce)
     app.canvas.addEventListener('webglcontextlost', disableGL)
     if (selected) app.setFocus(selected, selectionKey)
+    else if (rear) app.spin(180)
     app.draw(split, 0, true)
     inspector.mark()
     ready = true
