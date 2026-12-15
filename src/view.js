@@ -27,6 +27,7 @@ const offsets = {
   modem: -132,
   plate: -188,
   rail: -188,
+  screws: -260,
 }
 const caps = ['dpad', 'backkey', 'switcher', 'keys']
 const inset = ['lights', 'meter']
@@ -80,7 +81,7 @@ export async function makeView(host, controls, leave, reduce, asset = './assets/
     scene.add(light)
   }
   const load = new GLTFLoader().setMeshoptDecoder(MeshoptDecoder)
-  const model = (await load.loadAsync(asset + 'one.glb')).scene
+  const model = (await load.loadAsync(asset + 'one.glb?v=2')).scene
   const layers = {},
     pick = []
   let screen, atlas
@@ -297,6 +298,7 @@ export async function makeView(host, controls, leave, reduce, asset = './assets/
       modem: -66,
       plate: -211,
       rail: -211,
+      screws: -300,
     }
     for (const l of groups) {
       const { id, holder } = l
@@ -306,8 +308,8 @@ export async function makeView(host, controls, leave, reduce, asset = './assets/
         holder.visible = false
         continue
       }
-      const plane = face.includes(id) ? 'front' : id
-      const z = mixed(offsets[plane] ?? -250, spacing[plane] ?? -242, p)
+      const plane = id.startsWith('screw') ? 'screws' : face.includes(id) ? 'front' : id
+      const z = mixed(offsets[plane], spacing[plane], p)
       holder.position.set(0, 0, z * t).applyQuaternion(rot0)
       holder.quaternion.copy(rot0)
       if (face.includes(id))
@@ -319,10 +321,10 @@ export async function makeView(host, controls, leave, reduce, asset = './assets/
         holder.position.add(_a.set(mixed(-18, 10, p) * t, mixed(-111, 1, p) * t, 0))
         holder.quaternion.copy(pose(44 * t, 29 * t)).slerp(rot(X, -34 * t).multiply(rot(Z, -5 * t)), p)
       }
-      if (id === 'plate' || id === 'rail' || id.startsWith('screw'))
-        holder.position.y += 8 * t * (1 - p)
-      if (id.startsWith('screw')) holder.position.y += t * 7 * (1 - p)
-      if (id === 'rail') holder.position.add(_a.set(-3 * t, 12 * t, 0))
+      // Each screw shares its mount's lateral motion. Only the axial travel differs.
+      const mount = l.group.userData.mount ?? id
+      if (mount === 'plate' || mount === 'rail') holder.position.y += 8 * t * (1 - p)
+      if (mount === 'rail') holder.position.add(_a.set(-3 * t, 12 * t, 0))
       if (id === 'touch') holder.position.add(_a.set(6 * t, -2 * t, 9 * t))
       if (id === 'screen') holder.position.add(_a.set(0, 0, 0.03))
       if (id === 'main' || id === 'battery' || id === 'control' || id === 'touch')

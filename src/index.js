@@ -32,6 +32,7 @@ const fallbackCoords = {
   lights: [0.748, 0.635],
 }
 const file = (i) => './assets/film/' + String(i).padStart(2, '0') + '.webp'
+const partImage = (id) => './assets/parts/' + id + '.webp?v=2'
 let app = null,
   split = 1,
   selected = null,
@@ -266,9 +267,9 @@ function show(next, id = null, extra = null, component = null) {
                 (lastSelected === k ? 'current' : '') +
                 '" data-key="' +
                 k +
-                '"><img alt="" src="./assets/parts/' +
-                k +
-                '.webp">' +
+                '"><img alt="" src="' +
+                partImage(k) +
+                '">' +
                 parts[k].name +
                 icon('forward') +
                 '</button>',
@@ -291,7 +292,7 @@ function show(next, id = null, extra = null, component = null) {
     app.layout()
     app.draw(split, performance.now(), true)
   } else {
-    poster.src = selected ? './assets/parts/' + selected + '.webp' : file(lastFilm)
+    poster.src = selected ? partImage(selected) : file(lastFilm)
     poster.style.width = selected ? 'min(88%,520px,40dvh)' : ''
   }
   body.scrollTop = 0
@@ -497,7 +498,7 @@ function disableGL() {
   hint()
   displayRange()
   if (selected) {
-    poster.src = './assets/parts/' + selected + '.webp'
+    poster.src = partImage(selected)
     poster.style.width = 'min(88%,520px,40dvh)'
   } else poster.src = file(lastFilm)
   for (let i = 0; i < 31; i++) {

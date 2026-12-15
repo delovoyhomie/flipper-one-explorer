@@ -162,10 +162,10 @@ export const parts = {
   screws: item(
     'Mounting screws',
     2,
-    'M2.5 × 6 mm Phillips screws secure the back plate and antenna rail.',
+    'Four screws secure the back plate and two hold the antenna rail.',
     cad,
     'B.1 fastener specification',
-    'Flipper specifies DIN 965H for revision B.1. This view shows one screw from the set.',
+    'All six are M2.5 × 6 mm countersunk Phillips screws (DIN 965H).',
   ),
 }
 export const ids = Object.keys(parts)
